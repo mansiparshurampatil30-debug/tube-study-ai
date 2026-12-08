@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TubeStudy AI — YouTube to Quiz & MCQ Study Sheet Generator</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome for crisp icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Print Styles for Clean Study Sheet Printing */
+    @media print {
+      body {
+        background: white !important;
+        color: black !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: 1px solid #e5e7eb !important;
+      }
+      .page-break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+
+    /* Smooth transitions & custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @keyframes pulse-subtle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .animate-pulse-subtle {
+      animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Toast / Message Box Container (Replaces alert) -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-brand-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+          <i class="fa-brands fa-youtube text-xl"></i>
+        </div>
+        <div>
+          <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">TubeStudy<span class="text-brand-600">.ai</span></span>
+          <p class="text-[11px] text-slate-500 font-medium hidden sm:block">YouTube Video to Interactive Quiz & Revision Sheet</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="sample-btn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-xl transition-all cursor-pointer">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Try Sample Video</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Hero / Input Section -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-7 mb-8 no-print">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        
+        <!-- Left Column: Inputs & Controls (7 cols) -->
+        <div class="lg:col-span-7 space-y-5">
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              Turn Any YouTube Lecture into a Study Quiz
+            </h1>
+            <p class="text-slate-600 text-sm mt-1.5">
+              Paste a YouTube video URL below. Add optional notes, chapter names, or transcript snippets for ultra-accurate exam questions.
+            </p>
+          </div>
+
+          <!-- YouTube URL Input -->
+          <div>
+            <label for="youtube-url" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              YouTube Video Link
+            </label>
+            <div class="relative flex items-center">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-rose-500">
+                <i class="fa-brands fa-youtube text-lg"></i>
+              </div>
+              <input 
+                type="url" 
+                id="youtube-url" 
+                placeholder="https://www.youtube.com/watch?v=..." 
+                class="w-full pl-10 pr-24 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 focus:bg-white transition-all"
+              />
+              <button 
+                type="button" 
+                id="clear-url-btn"
+                class="hidden absolute right-2.5 px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800 bg-slate-200/70 hover:bg-slate-200 rounded-lg transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Transcript / Topic / Notes Box -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="video-notes" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Topic Details / Notes / Transcript <span class="text-slate-400 font-normal normal-case">(Optional — boosts accuracy)</span>
+              </label>
+              <span id="char-count" class="text-[11px] text-slate-400">0 chars</span>
+            </div>
+            <textarea 
+              id="video-notes" 
+              rows="3" 
+              placeholder="Paste video transcript, key bullet points, or topic name (e.g., 'Photosynthesis Class 10 Biology' or 'React useEffect hook')..."
+              class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 focus:bg-white transition-all resize-y"
+            ></textarea>
+          </div>
+
+          <!-- Quiz Configuration Settings -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+            <!-- Number of Questions -->
+            <div>
+              <label for="num-questions" class="block text-xs font-semibold text-slate-600 mb-1">
+                <i class="fa-solid fa-list-ol text-brand-500 mr-1"></i> Questions
+              </label>
+              <select id="num-questions" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="5" selected>5 Questions (Quick)</option>
+                <option value="10">10 Questions (Standard)</option>
+                <option value="15">15 Questions (Deep Exam)</option>
+              </select>
+            </div>
+
+            <!-- Difficulty Level -->
+            <div>
+              <label for="difficulty" class="block text-xs font-semibold text-slate-600 mb-1">
+                <i class="fa-solid fa-gauge-high text-brand-500 mr-1"></i> Difficulty
+              </label>
+              <select id="difficulty" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="Easy">Easy (Basics)</option>
+                <option value="Medium" selected>Medium (Conceptual)</option>
+                <option value="Hard">Hard (Exam / Tricky)</option>
+              </select>
+            </div>
+
+            <!-- Language -->
+            <div>
+              <label for="language" class="block text-xs font-semibold text-slate-600 mb-1">
+                <i class="fa-solid fa-language text-brand-500 mr-1"></i> Language
+              </label>
+              <select id="language" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="English" selected>English</option>
+                <option value="Hinglish">Hinglish (Hindi + English)</option>
+                <option value="Hindi">Hindi (हिंदी)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Generate CTA Button -->
+          <div class="pt-2">
+            <button 
+              id="generate-btn" 
+              type="button" 
+              class="w-full py-3.5 px-6 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-display font-bold text-base rounded-xl shadow-lg shadow-brand-600/25 hover:shadow-brand-600/40 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+            >
+              <i class="fa-solid fa-bolt"></i>
+              <span>Generate Quiz & MCQ Study Sheet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Instant YouTube Preview Card (5 cols) -->
+        <div class="lg:col-span-5">
+          <div class="bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-inner">
+            <!-- Aspect Ratio 16:9 Container -->
+            <div id="video-preview-container" class="relative w-full pt-[56.25%] bg-slate-950">
+              <!-- Empty State Placeholder -->
+              <div id="video-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 text-slate-400">
+                <div class="w-14 h-14 rounded-full bg-slate-800/80 flex items-center justify-center mb-3 text-rose-500">
+                  <i class="fa-solid fa-play text-xl ml-0.5"></i>
+                </div>
+                <p class="text-sm font-semibold text-slate-200">Video Preview</p>
+                <p class="text-xs text-slate-400 mt-1 max-w-xs">Paste any YouTube link on the left to load the video player here</p>
+              </div>
+              <!-- Embedded Iframe injected via JS -->
+              <iframe 
+                id="youtube-iframe" 
+                class="hidden absolute inset-0 w-full h-full" 
+                src="" 
+                title="YouTube video player" 
+                frameborder="0" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                allowfullscreen
+              ></iframe>
+            </div>
+
+            <!-- Video Metadata Bar -->
+            <div class="p-3.5 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <p id="video-title-display" class="text-xs font-semibold text-slate-200 truncate">No video selected</p>
+                <p id="video-id-display" class="text-[11px] text-slate-400 truncate mt-0.5">Waiting for YouTube URL or topic notes...</p>
+              </div>
+              <span id="video-status-badge" class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400">
+                Idle
+              </span>
+            </div>
+          </div>
+
+          <!-- Helpful Tip Box -->
+          <div class="mt-4 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 flex gap-3 items-start">
+            <i class="fa-solid fa-lightbulb text-amber-500 mt-0.5"></i>
+            <p class="text-xs text-amber-900 leading-relaxed">
+              <strong>Pro Tip:</strong> TubeStudy uses AI + Web Search to understand your YouTube video. For niche or brand-new videos, paste key notes or chapters in the optional box above!
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Loading Skeleton State -->
+    <section id="loading-section" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-8 sm:p-12 text-center mb-8 no-print">
+      <div class="max-w-md mx-auto space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-2xl animate-bounce">
+          <i class="fa-solid fa-brain"></i>
+        </div>
+        <h2 class="font-display text-xl font-bold text-slate-900">Analyzing Video & Crafting Study Material...</h2>
+        <p id="loading-status-text" class="text-sm text-slate-500 animate-pulse-subtle">
+          Fetching video context, summarizing core concepts, and generating exam-style MCQs...
+        </p>
+        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden mt-4">
+          <div id="loading-progress-bar" class="bg-brand-600 h-2 rounded-full transition-all duration-500 w-1/3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Generated Results Workspace -->
+    <section id="results-section" class="hidden space-y-6">
+      
+      <!-- Study Header Banner (Visible on screen & print) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 print-shadow-none">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-brand-100 text-brand-700">AI Study Pack</span>
+              <span id="meta-badge-difficulty" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">Medium</span>
+              <span id="meta-badge-lang" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">English</span>
+            </div>
+            <h2 id="generated-topic-title" class="font-display text-xl sm:text-2xl font-bold text-slate-900">
+              Study Topic Title
+            </h2>
+          </div>
+
+          <!-- Mode Switcher Tabs (Hidden when printing) -->
+          <div class="flex p-1 bg-slate-100 rounded-xl shrink-0 no-print self-start md:self-center">
+            <button 
+              type="button" 
+              id="tab-quiz-btn" 
+              class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-brand-600 shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+            >
+              <i class="fa-solid fa-gamepad"></i>
+              <span>Interactive Quiz</span>
+            </button>
+            <button 
+              type="button" 
+              id="tab-sheet-btn" 
+              class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-2 cursor-pointer"
+            >
+              <i class="fa-solid fa-file-lines"></i>
+              <span>MCQ Study Sheet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Summary & Key Study Notes Accordion/Card -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+              <i class="fa-solid fa-book-open text-brand-500"></i> Quick Summary & Key Study Notes
+            </h3>
+            <button type="button" id="toggle-notes-btn" class="text-xs font-semibold text-brand-600 hover:text-brand-800 no-print">
+              Hide Notes
+            </button>
+          </div>
+          
+          <div id="study-notes-content" class="space-y-3 text-sm text-slate-700">
+            <p id="generated-summary" class="leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200/60"></p>
+            <div class="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
+              <p class="text-xs font-bold uppercase tracking-wider text-indigo-900 mb-2">Key Takeaways & Exam Points:</p>
+              <ul id="generated-key-points" class="space-y-1.5 list-disc list-inside text-slate-700"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- MODE 1: INTERACTIVE QUIZ VIEW              -->
+      <!-- ========================================== -->
+      <div id="interactive-quiz-view" class="space-y-5 no-print">
+        
+        <!-- Quiz Live Status Bar: Score, Progress, Timer, Retry -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4 sticky top-16 z-20">
+          <div class="flex items-center gap-4 sm:gap-6">
+            <!-- Score -->
+            <div class="flex items-center gap-2">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                <i class="fa-solid fa-trophy"></i>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold uppercase text-slate-400">Score</p>
+                <p class="text-sm font-bold text-slate-900"><span id="quiz-score">0</span> / <span id="quiz-total">0</span></p>
+              </div>
+            </div>
+
+            <!-- Answered Progress -->
+            <div class="flex items-center gap-2">
+              <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center font-bold">
+                <i class="fa-solid fa-check-double"></i>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold uppercase text-slate-400">Progress</p>
+                <p class="text-sm font-bold text-slate-900"><span id="quiz-answered">0</span> Answered</p>
+              </div>
+            </div>
+
+            <!-- Timer -->
+            <div class="flex items-center gap-2">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+                <i class="fa-solid fa-stopwatch"></i>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold uppercase text-slate-400">Time</p>
+                <p id="quiz-timer" class="text-sm font-mono font-bold text-slate-900">00:00</p>
+              </div>
+            </div>
+          </div>
+
+          <button 
+            type="button" 
+            id="retry-quiz-btn" 
+            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <i class="fa-solid fa-rotate-right"></i>
+            <span>Reset Quiz</span>
+          </button>
+        </div>
+
+        <!-- Quiz Completion Scorecard Banner (Hidden until all questions answered) -->
+        <div id="quiz-result-banner" class="hidden bg-gradient-to-r from-brand-600 to-indigo-700 rounded-2xl p-6 text-white shadow-lg">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-center sm:text-left">
+              <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold mb-2">Quiz Completed!</span>
+              <h3 id="final-score-heading" class="font-display text-2xl font-extrabold">You scored 8 out of 10 (80%)</h3>
+              <p id="final-score-feedback" class="text-indigo-100 text-sm mt-1">Great job! Review the explanations below or switch to the MCQ Study Sheet to print.</p>
+            </div>
+            <div class="flex gap-3 shrink-0">
+              <button type="button" id="banner-retry-btn" class="px-4 py-2.5 rounded-xl bg-white text-brand-700 font-bold text-sm hover:bg-indigo-50 transition-colors cursor-pointer">
+                Try Again
+              </button>
+              <button type="button" id="banner-sheet-btn" class="px-4 py-2.5 rounded-xl bg-brand-800/60 text-white border border-white/20 font-bold text-sm hover:bg-brand-800 transition-colors cursor-pointer">
+                View Study Sheet
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Questions Container -->
+        <div id="quiz-questions-container" class="space-y-4"></div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- MODE 2: PRINTABLE MCQ STUDY SHEET VIEW     -->
+      <!-- ========================================== -->
+      <div id="study-sheet-view" class="hidden space-y-5">
+        
+        <!-- Action Toolbar for Study Sheet -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="toggle-answers-checkbox" checked class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
+              <span class="text-sm font-semibold text-slate-700">Show Answer Key & Explanations</span>
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button 
+              type="button" 
+              id="copy-sheet-btn" 
+              class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <i class="fa-regular fa-copy"></i>
+              <span>Copy Text</span>
+            </button>
+            <button 
+              type="button" 
+              id="download-txt-btn" 
+              class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <i class="fa-solid fa-download"></i>
+              <span>Download .TXT</span>
+            </button>
+            <button 
+              type="button" 
+              id="print-sheet-btn" 
+              class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <i class="fa-solid fa-print"></i>
+              <span>Print / Save PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Formatted Printable Sheet Document -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 print-shadow-none">
+          <div class="border-b-2 border-slate-800 pb-4 mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-widest text-slate-500">MCQ Practice & Revision Worksheet</p>
+              <h3 id="sheet-document-title" class="font-display text-xl sm:text-2xl font-bold text-slate-900 mt-1">Topic Name</h3>
+            </div>
+            <div class="text-xs text-slate-500 font-medium">
+              <span>Name: ______________________</span> &nbsp;|&nbsp; <span>Date: ____________</span>
+            </div>
+          </div>
+
+          <!-- Sheet Questions List -->
+          <div id="sheet-questions-list" class="space-y-6"></div>
+
+          <!-- Dedicated Answer Key Section at the Bottom -->
+          <div id="sheet-answer-key-section" class="mt-10 pt-6 border-t-2 border-dashed border-slate-300 page-break-inside-avoid">
+            <h4 class="font-display text-base font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-key text-brand-600"></i> Answer Key & Explanations
+            </h4>
+            <div id="sheet-answer-key-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-12 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>Built with <span class="text-rose-500">♥</span> for Students & Self-Learners • Powered by Gemini AI</p>
+      <p>Tip: Press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px]">Ctrl + P</kbd> in Study Sheet mode to export as PDF</p>
+    </div>
+  </footer>
+
+  <!-- Hidden textarea used for reliable clipboard copy inside iframes -->
+  <textarea id="clipboard-helper" class="fixed -left-[9999px] top-0 opacity-0" aria-hidden="true"></textarea>
+
+  <script>
+    /**
+     * TubeStudy AI — YouTube Video to Quiz & MCQ Study Sheet Generator
+     * Single-page application logic
+     */
+
+    // ==========================================
+    // 1. STATE & DOM REFERENCES
+    // ==========================================
+    const state = {
+      videoId: null,
+      videoUrl: '',
+      videoTitle: '',
+      studyData: null, // Holds { topicTitle, summary, keyPoints, questions: [...] }
+      userAnswers: {}, // { questionIndex: selectedOptionIndex }
+      timerInterval: null,
+      secondsElapsed: 0,
+      activeTab: 'quiz' // 'quiz' | 'sheet'
+    };
+
+    const DOM = {
+      urlInput: document.getElementById('youtube-url'),
+      clearUrlBtn: document.getElementById('clear-url-btn'),
+      notesInput: document.getElementById('video-notes'),
+      charCount: document.getElementById('char-count'),
+      numQuestions: document.getElementById('num-questions'),
+      difficulty: document.getElementById('difficulty'),
+      language: document.getElementById('language'),
+      generateBtn: document.getElementById('generate-btn'),
+      sampleBtn: document.getElementById('sample-btn'),
+
+      // Video Preview
+      videoPlaceholder: document.getElementById('video-placeholder'),
+      youtubeIframe: document.getElementById('youtube-iframe'),
+      videoTitleDisplay: document.getElementById('video-title-display'),
+      videoIdDisplay: document.getElementById('video-id-display'),
+      videoStatusBadge: document.getElementById('video-status-badge'),
+
+      // Sections
+      loadingSection: document.getElementById('loading-section'),
+      loadingStatusText: document.getElementById('loading-status-text'),
+      loadingProgressBar: document.getElementById('loading-progress-bar'),
+      resultsSection: document.getElementById('results-section'),
+
+      // Study Pack Metadata & Notes
+      metaDifficulty: document.getElementById('meta-badge-difficulty'),
+      metaLang: document.getElementById('meta-badge-lang'),
+      generatedTopicTitle: document.getElementById('generated-topic-title'),
+      toggleNotesBtn: document.getElementById('toggle-notes-btn'),
+      studyNotesContent: document.getElementById('study-notes-content'),
+      generatedSummary: document.getElementById('generated-summary'),
+      generatedKeyPoints: document.getElementById('generated-key-points'),
+
+      // Tabs & Views
+      tabQuizBtn: document.getElementById('tab-quiz-btn'),
+      tabSheetBtn: document.getElementById('tab-sheet-btn'),
+      interactiveQuizView: document.getElementById('interactive-quiz-view'),
+      studySheetView: document.getElementById('study-sheet-view'),
+
+      // Interactive Quiz Elements
+      quizScore: document.getElementById('quiz-score'),
+      quizTotal: document.getElementById('quiz-total'),
+      quizAnswered: document.getElementById('quiz-answered'),
+      quizTimer: document.getElementById('quiz-timer'),
+      retryQuizBtn: document.getElementById('retry-quiz-btn'),
+      quizResultBanner: document.getElementById('quiz-result-banner'),
+      finalScoreHeading: document.getElementById('final-score-heading'),
+      finalScoreFeedback: document.getElementById('final-score-feedback'),
+      bannerRetryBtn: document.getElementById('banner-retry-btn'),
+      bannerSheetBtn: document.getElementById('banner-sheet-btn'),
+      quizQuestionsContainer: document.getElementById('quiz-questions-container'),
+
+      // Study Sheet Elements
+      toggleAnswersCheckbox: document.getElementById('toggle-answers-checkbox'),
+      copySheetBtn: document.getElementById('copy-sheet-btn'),
+      downloadTxtBtn: document.getElementById('download-txt-btn'),
+      printSheetBtn: document.getElementById('print-sheet-btn'),
+      sheetDocumentTitle: document.getElementById('sheet-document-title'),
+      sheetQuestionsList: document.getElementById('sheet-questions-list'),
+      sheetAnswerKeySection: document.getElementById('sheet-answer-key-section'),
+      sheetAnswerKeyGrid: document.getElementById('sheet-answer-key-grid'),
+
+      // Helpers
+      toastContainer: document.getElementById('toast-container'),
+      clipboardHelper: document.getElementById('clipboard-helper')
+    };
+
+    // ==========================================
+    // 2. UTILITY FUNCTIONS (Toast, ID Extractor)
+    // ==========================================
+
+    /**
+     * Display non-intrusive toast notifications instead of alert()
+     */
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      const icons = {
+        info: 'fa-circle-info',
+        success: 'fa-circle-check',
+        warning: 'fa-triangle-exclamation',
+        error: 'fa-circle-xmark'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
+        <span class="flex-1">${escapeHTML(message)}</span>
+      `;
+
+      DOM.toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    /**
+     * Safely escape HTML characters
+     */
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * Extracts the 11-character YouTube Video ID from standard, short, embed, or shorts URLs
+     */
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const trimmed = url.trim();
+      const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts|live)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
+      const match = trimmed.match(regex);
+      return match ? match[1] : null;
+    }
+
+    /**
+     * Attempts to fetch the public video title via YouTube's noembed API (CORS-friendly)
+     */
+    async function fetchYouTubeMetadata(videoUrl) {
+      try {
+        const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(videoUrl)}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data.title ? { title: data.title, author: data.author_name || '' } : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // ==========================================
+    // 3. VIDEO PREVIEW HANDLING
+    // ==========================================
+    async function handleUrlChange() {
+      const rawUrl = DOM.urlInput.value.trim();
+      state.videoUrl = rawUrl;
+
+      if (rawUrl.length > 0) {
+        DOM.clearUrlBtn.classList.remove('hidden');
+      } else {
+        DOM.clearUrlBtn.classList.add('hidden');
+      }
+
+      const id = extractYouTubeId(rawUrl);
+      if (id) {
+        if (id !== state.videoId) {
+          state.videoId = id;
+          DOM.videoPlaceholder.classList.add('hidden');
+          DOM.youtubeIframe.src = `https://www.youtube.com/embed/${id}?rel=0`;
+          DOM.youtubeIframe.classList.remove('hidden');
+          DOM.videoIdDisplay.textContent = `Video ID: ${id}`;
+          DOM.videoTitleDisplay.textContent = 'Fetching video title...';
+          DOM.videoStatusBadge.textContent = 'Ready';
+          DOM.videoStatusBadge.className = 'shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300';
+
+          // Fetch public title via noembed
+          const meta = await fetchYouTubeMetadata(`https://www.youtube.com/watch?v=${id}`);
+          if (meta && meta.title) {
+            state.videoTitle = meta.title;
+            DOM.videoTitleDisplay.textContent = meta.title;
+            DOM.videoIdDisplay.textContent = meta.author ? `Channel: ${meta.author}` : `Video ID: ${id}`;
+          } else {
+            state.videoTitle = '';
+            DOM.videoTitleDisplay.textContent = `YouTube Video (${id})`;
+          }
+        }
+      } else {
+        state.videoId = null;
+        state.videoTitle = '';
+        DOM.youtubeIframe.src = '';
+        DOM.youtubeIframe.classList.add('hidden');
+        DOM.videoPlaceholder.classList.remove('hidden');
+        DOM.videoTitleDisplay.textContent = rawUrl ? 'Invalid YouTube link format' : 'No video selected';
+        DOM.videoIdDisplay.textContent = rawUrl ? 'Check the URL or paste topic notes below' : 'Waiting for YouTube URL or topic notes...';
+        DOM.videoStatusBadge.textContent = rawUrl ? 'Check URL' : 'Idle';
+        DOM.videoStatusBadge.className = 'shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400';
+      }
+    }
+
+    // ==========================================
+    // 4. GEMINI API INTEGRATION
+    // ==========================================
+
+    /**
+     * Fetch wrapper with exponential backoff for resilience
+     */
+    async function fetchWithBackoff(url, options, maxRetries = 4) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) {
+            return await response.json();
+          }
+          if (response.status === 429 || response.status >= 500) {
+            if (attempt === maxRetries) throw new Error(`API error (${response.status})`);
+          } else {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `Request failed (${response.status})`);
+          }
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+        }
+        await new Promise(resolve => setTimeout(resolve, delay));
+        delay *= 2;
+      }
+    }
+
+    /**
+     * Calls Gemini 3 Flash Preview with Google Search Grounding & Structured JSON Schema
+     */
+    async function generateStudyMaterial() {
+      const urlVal = DOM.urlInput.value.trim();
+      const notesVal = DOM.notesInput.value.trim();
+      const count = parseInt(DOM.numQuestions.value, 10) || 5;
+      const diff = DOM.difficulty.value;
+      const lang = DOM.language.value;
+
+      if (!urlVal && !notesVal) {
+        showToast('Please paste a YouTube video link or enter topic notes first!', 'warning');
+        DOM.urlInput.focus();
+        return;
+      }
+
+      // UI Loading State
+      DOM.generateBtn.disabled = true;
+      DOM.generateBtn.classList.add('opacity-70', 'cursor-not-allowed');
+      DOM.resultsSection.classList.add('hidden');
+      DOM.loadingSection.classList.remove('hidden');
+      DOM.loadingProgressBar.style.width = '25%';
+
+      const statusMessages = [
+        'Searching video details and educational context...',
+        'Extracting key concepts and core definitions...',
+        `Drafting ${count} ${diff}-level MCQs in ${lang}...`,
+        'Formatting explanations and answer key...'
+      ];
+      let msgIdx = 0;
+      DOM.loadingStatusText.textContent = statusMessages[0];
+      const msgInterval = setInterval(() => {
+        msgIdx = (msgIdx + 1) % statusMessages.length;
+        DOM.loadingStatusText.textContent = statusMessages[msgIdx];
+        DOM.loadingProgressBar.style.width = `${Math.min(25 + (msgIdx + 1) * 20, 90)}%`;
+      }, 2200);
+
+      try {
+        const apiKey = ""; // Runtime-provided Gemini API key
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const systemInstruction = `You are an expert educator and exam question creator.
+Your job is to generate a comprehensive, accurate study summary and Multiple Choice Questions (MCQs) based on a YouTube video link, its title, and/or user-provided notes/transcript.
+If a YouTube URL or Video ID is given, use Google Search to identify the exact video topic, lecture contents, or subject matter so the quiz accurately reflects the video's educational content.
+Language rules:
+- If Language is "English": write everything in clear academic English.
+- If Language is "Hindi": write everything in natural Hindi (Devanagari script), keeping standard technical terms clear.
+- If Language is "Hinglish": write in conversational, easy-to-understand Hinglish (Hindi written in Roman English script mixed with English technical terms, like Indian YouTube teachers explain).
+Ensure every question has exactly 4 distinct options, 1 unambiguous correct answer index (0 to 3), and a helpful explanation explaining WHY the answer is correct.`;
+
+        const userPrompt = `Create a study guide and ${count} MCQs with difficulty "${diff}" in "${lang}" language.
+${urlVal ? `YouTube URL: ${urlVal}` : ''}
+${state.videoId ? `YouTube Video ID: ${state.videoId}` : ''}
+${state.videoTitle ? `Known Video Title: ${state.videoTitle}` : ''}
+${notesVal ? `User Provided Notes / Transcript / Topic Context:\n"""\n${notesVal}\n"""` : ''}
+
+Generate:
+1. A clean, descriptive Study Topic Title.
+2. A concise 2-3 sentence Quick Summary of what the video/topic covers.
+3. 4 to 6 Key Study Points / Exam Takeaways.
+4. Exactly ${count} Multiple Choice Questions (MCQs) at ${diff} difficulty level.`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          tools: [{ google_search: {} }],
+          systemInstruction: {
+            parts: [{ text: systemInstruction }]
+          },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                topicTitle: { type: "STRING" },
+                summary: { type: "STRING" },
+                keyPoints: {
+                  type: "ARRAY",
+                  items: { type: "STRING" }
+                },
+                questions: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      question: { type: "STRING" },
+                      options: {
+                        type: "ARRAY",
+                        items: { type: "STRING" }
+                      },
+                      correctIndex: { type: "INTEGER" },
+                      explanation: { type: "STRING" }
+                    },
+                    required: ["question", "options", "correctIndex", "explanation"]
+                  }
+                }
+              },
+              required: ["topicTitle", "summary", "keyPoints", "questions"]
+            }
+          }
+        };
+
+        const result = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error('No response generated from AI. Please try again.');
+        }
+
+        const parsed = JSON.parse(rawText);
+        if (!parsed.questions || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+          throw new Error('AI returned an incomplete quiz. Please try again.');
+        }
+
+        // Normalize questions to guarantee 4 options and valid index
+        parsed.questions = parsed.questions.map(q => {
+          const opts = Array.isArray(q.options) ? q.options.slice(0, 4) : ['Option A', 'Option B', 'Option C', 'Option D'];
+          while (opts.length < 4) opts.push(`Option ${opts.length + 1}`);
+          const validIdx = (typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex < 4) ? q.correctIndex : 0;
+          return {
+            question: q.question || 'Question text missing',
+            options: opts,
+            correctIndex: validIdx,
+            explanation: q.explanation || 'Review the study notes above for details.'
+          };
+        });
+
+        state.studyData = parsed;
+        DOM.loadingProgressBar.style.width = '100%';
+
+        setTimeout(() => {
+          clearInterval(msgInterval);
+          DOM.loadingSection.classList.add('hidden');
+          renderStudyPack(diff, lang);
+          showToast('Quiz & MCQ Study Sheet generated!', 'success');
+        }, 300);
+
+      } catch (error) {
+        clearInterval(msgInterval);
+        DOM.loadingSection.classList.add('hidden');
+        showToast(error.message || 'Failed to generate quiz. Please check your connection and retry.', 'error');
+      } finally {
+        DOM.generateBtn.disabled = false;
+        DOM.generateBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+      }
+    }
+
+    // ==========================================
+    // 5. RENDERING QUIZ & STUDY SHEET
+    // ==========================================
+
+    function renderStudyPack(difficultyLabel, languageLabel) {
+      const data = state.studyData;
+      if (!data) return;
+
+      // Populate Header & Notes
+      DOM.metaDifficulty.textContent = difficultyLabel;
+      DOM.metaLang.textContent = languageLabel;
+      DOM.generatedTopicTitle.textContent = data.topicTitle;
+      DOM.sheetDocumentTitle.textContent = data.topicTitle;
+      DOM.generatedSummary.textContent = data.summary;
+
+      DOM.generatedKeyPoints.innerHTML = '';
+      (data.keyPoints || []).forEach(point => {
+        const li = document.createElement('li');
+        li.textContent = point;
+        DOM.generatedKeyPoints.appendChild(li);
+      });
+
+      // Reset Quiz State & Render Both Modes
+      resetInteractiveQuiz();
+      renderStudySheet();
+
+      // Show Results Section & Scroll smoothly
+      DOM.resultsSection.classList.remove('hidden');
+      DOM.resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /**
+     * Timer Management for Interactive Quiz
+     */
+    function startQuizTimer() {
+      stopQuizTimer();
+      state.secondsElapsed = 0;
+      updateTimerDisplay();
+      state.timerInterval = setInterval(() => {
+        state.secondsElapsed++;
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function stopQuizTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(state.secondsElapsed / 60)).padStart(2, '0');
+      const secs = String(state.secondsElapsed % 60).padStart(2, '0');
+      DOM.quizTimer.textContent = `${mins}:${secs}`;
+    }
+
+    /**
+     * Resets and renders the Interactive Quiz questions
+     */
+    function resetInteractiveQuiz() {
+      state.userAnswers = {};
+      const questions = state.studyData.questions;
+
+      DOM.quizScore.textContent = '0';
+      DOM.quizTotal.textContent = questions.length;
+      DOM.quizAnswered.textContent = '0';
+      DOM.quizResultBanner.classList.add('hidden');
+
+      DOM.quizQuestionsContainer.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+
+      questions.forEach((q, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 transition-all';
+        card.id = `quiz-card-${qIdx}`;
+
+        const optionsHTML = q.options.map((optText, oIdx) => `
+          <button 
+            type="button" 
+            data-q="${qIdx}" 
+            data-o="${oIdx}" 
+            class="quiz-option-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-brand-400 hover:bg-brand-50/40 transition-all flex items-start gap-3.5 group cursor-pointer"
+          >
+            <span class="option-badge shrink-0 w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-brand-100 text-slate-700 group-hover:text-brand-700 font-bold text-xs flex items-center justify-center transition-colors">
+              ${letters[oIdx]}
+            </span>
+            <span class="text-sm font-medium text-slate-800 pt-0.5 flex-1">${escapeHTML(optText)}</span>
+            <span class="option-status-icon shrink-0 pt-0.5 text-base"></span>
+          </button>
+        `).join('');
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3 mb-4">
+            <span class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-display font-bold text-xs">
+              Q${qIdx + 1}
+            </span>
+            <h4 class="font-semibold text-base sm:text-lg text-slate-900 leading-snug">
+              ${escapeHTML(q.question)}
+            </h4>
+          </div>
+          <div class="space-y-2.5">
+            ${optionsHTML}
+          </div>
+          <div id="explanation-box-${qIdx}" class="hidden mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            <p class="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-info text-brand-600"></i> Explanation:
+            </p>
+            <p class="text-slate-600 leading-relaxed">${escapeHTML(q.explanation)}</p>
+          </div>
+        `;
+
+        DOM.quizQuestionsContainer.appendChild(card);
+      });
+
+      // Attach click listeners to option buttons
+      document.querySelectorAll('.quiz-option-btn').forEach(btn => {
+        btn.addEventListener('click', handleOptionSelect);
+      });
+
+      startQuizTimer();
+    }
+
+    /**
+     * Handles clicking an option in Interactive Quiz mode
+     */
+    function handleOptionSelect(e) {
+      const btn = e.currentTarget;
+      const qIdx = parseInt(btn.dataset.q, 10);
+      const selectedIdx = parseInt(btn.dataset.o, 10);
+
+      // Ignore if already answered
+      if (state.userAnswers[qIdx] !== undefined) return;
+
+      state.userAnswers[qIdx] = selectedIdx;
+      const questionObj = state.studyData.questions[qIdx];
+      const correctIdx = questionObj.correctIndex;
+      const isCorrect = selectedIdx === correctIdx;
+
+      const card = document.getElementById(`quiz-card-${qIdx}`);
+      const allBtns = card.querySelectorAll('.quiz-option-btn');
+
+      allBtns.forEach((b, idx) => {
+        b.disabled = true;
+        b.classList.remove('hover:border-brand-400', 'hover:bg-brand-50/40', 'cursor-pointer');
+        b.classList.add('cursor-default');
+
+        const badge = b.querySelector('.option-badge');
+        const iconSpan = b.querySelector('.option-status-icon');
+
+        if (idx === correctIdx) {
+          b.classList.remove('border-slate-200');
+          b.classList.add('border-emerald-500', 'bg-emerald-50/70');
+          badge.classList.remove('bg-slate-100', 'text-slate-700');
+          badge.classList.add('bg-emerald-600', 'text-white');
+          iconSpan.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i>';
+        } else if (idx === selectedIdx && !isCorrect) {
+          b.classList.remove('border-slate-200');
+          b.classList.add('border-rose-500', 'bg-rose-50/70');
+          badge.classList.remove('bg-slate-100', 'text-slate-700');
+          badge.classList.add('bg-rose-600', 'text-white');
+          iconSpan.innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-600"></i>';
+        } else {
+          b.classList.add('opacity-60');
+        }
+      });
+
+      // Reveal Explanation
+      const expBox = document.getElementById(`explanation-box-${qIdx}`);
+      expBox.classList.remove('hidden');
+
+      // Update Score & Progress Counters
+      const totalQuestions = state.studyData.questions.length;
+      const answeredCount = Object.keys(state.userAnswers).length;
+      let scoreCount = 0;
+
+      Object.entries(state.userAnswers).forEach(([qIndex, ansIdx]) => {
+        if (state.studyData.questions[qIndex].correctIndex === ansIdx) {
+          scoreCount++;
+        }
+      });
+
+      DOM.quizScore.textContent = scoreCount;
+      DOM.quizAnswered.textContent = answeredCount;
+
+      // Check if quiz is completed
+      if (answeredCount === totalQuestions) {
+        stopQuizTimer();
+        const percentage = Math.round((scoreCount / totalQuestions) * 100);
+        DOM.finalScoreHeading.textContent = `You scored ${scoreCount} out of ${totalQuestions} (${percentage}%) in ${DOM.quizTimer.textContent}`;
+        
+        if (percentage >= 80) {
+          DOM.finalScoreFeedback.textContent = 'Outstanding mastery! You nailed this video topic.';
+        } else if (percentage >= 50) {
+          DOM.finalScoreFeedback.textContent = 'Solid effort! Review the explanations for missed questions to hit 100%.';
+        } else {
+          DOM.finalScoreFeedback.textContent = 'Good practice! Read the Quick Summary above and try the quiz again.';
+        }
+
+        DOM.quizResultBanner.classList.remove('hidden');
+      }
+    }
+
+    /**
+     * Renders the Printable / Copyable MCQ Study Sheet
+     */
+    function renderStudySheet() {
+      const questions = state.studyData.questions;
+      const letters = ['A', 'B', 'C', 'D'];
+
+      DOM.sheetQuestionsList.innerHTML = '';
+      DOM.sheetAnswerKeyGrid.innerHTML = '';
+
+      questions.forEach((q, idx) => {
+        // Question Block
+        const qBlock = document.createElement('div');
+        qBlock.className = 'page-break-inside-avoid pb-4 border-b border-slate-100 last:border-b-0';
+
+        const optionsGrid = q.options.map((opt, oIdx) => `
+          <div class="flex items-start gap-2 text-sm text-slate-700">
+            <span class="font-bold text-slate-900">(${letters[oIdx]})</span>
+            <span>${escapeHTML(opt)}</span>
+          </div>
+        `).join('');
+
+        qBlock.innerHTML = `
+          <p class="font-semibold text-slate-900 text-sm sm:text-base mb-2.5">
+            <span class="font-bold mr-1">${idx + 1}.</span> ${escapeHTML(q.question)}
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-4">
+            ${optionsGrid}
+          </div>
+        `;
+        DOM.sheetQuestionsList.appendChild(qBlock);
+
+        // Answer Key Entry
+        const ansItem = document.createElement('div');
+        ansItem.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200/80';
+        ansItem.innerHTML = `
+          <p class="font-bold text-slate-900">
+            Q${idx + 1}: <span class="text-emerald-700">(${letters[q.correctIndex]}) ${escapeHTML(q.options[q.correctIndex])}</span>
+          </p>
+          <p class="text-slate-600 mt-1 leading-relaxed">${escapeHTML(q.explanation)}</p>
+        `;
+        DOM.sheetAnswerKeyGrid.appendChild(ansItem);
+      });
+
+      // Respect Answer Key toggle state
+      toggleAnswerKeyVisibility();
+    }
+
+    function toggleAnswerKeyVisibility() {
+      if (DOM.toggleAnswersCheckbox.checked) {
+        DOM.sheetAnswerKeySection.classList.remove('hidden');
+      } else {
+        DOM.sheetAnswerKeySection.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Generates plain text version of the Study Sheet for Copying / .TXT Export
+     */
+    function buildPlainTextStudySheet() {
+      const data = state.studyData;
+      if (!data) return '';
+      const letters = ['A', 'B', 'C', 'D'];
+      const includeAnswers = DOM.toggleAnswersCheckbox.checked;
+
+      let lines = [];
+      lines.push(`====================================================`);
+      lines.push(`STUDY SHEET: ${data.topicTitle.toUpperCase()}`);
+      if (state.videoUrl) lines.push(`Source Video: ${state.videoUrl}`);
+      lines.push(`====================================================\n`);
+
+      lines.push(`QUICK SUMMARY:`);
+      lines.push(`${data.summary}\n`);
+
+      lines.push(`KEY STUDY NOTES:`);
+      (data.keyPoints || []).forEach(pt => lines.push(`• ${pt}`));
+      lines.push(`\n----------------------------------------------------`);
+      lines.push(`MULTIPLE CHOICE QUESTIONS (MCQs)`);
+      lines.push(`----------------------------------------------------\n`);
+
+      data.questions.forEach((q, idx) => {
+        lines.push(`${idx + 1}. ${q.question}`);
+        q.options.forEach((opt, oIdx) => {
+          lines.push(`   (${letters[oIdx]}) ${opt}`);
+        });
+        lines.push('');
+      });
+
+      if (includeAnswers) {
+        lines.push(`----------------------------------------------------`);
+        lines.push(`ANSWER KEY & EXPLANATIONS`);
+        lines.push(`----------------------------------------------------\n`);
+        data.questions.forEach((q, idx) => {
+          lines.push(`Q${idx + 1}: (${letters[q.correctIndex]}) ${q.options[q.correctIndex]}`);
+          lines.push(`    Explanation: ${q.explanation}\n`);
+        });
+      }
+
+      return lines.join('\n');
+    }
+
+    // ==========================================
+    // 6. EVENT LISTENERS & TAB SWITCHING
+    // ==========================================
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      if (tabName === 'quiz') {
+        DOM.tabQuizBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-brand-600 shadow-sm transition-all flex items-center gap-2 cursor-pointer';
+        DOM.tabSheetBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-2 cursor-pointer';
+        DOM.interactiveQuizView.classList.remove('hidden');
+        DOM.studySheetView.classList.add('hidden');
+      } else {
+        DOM.tabSheetBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-brand-600 shadow-sm transition-all flex items-center gap-2 cursor-pointer';
+        DOM.tabQuizBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-2 cursor-pointer';
+        DOM.studySheetView.classList.remove('hidden');
+        DOM.interactiveQuizView.classList.add('hidden');
+      }
+    }
+
+    // URL & Notes Inputs
+    DOM.urlInput.addEventListener('input', handleUrlChange);
+    DOM.clearUrlBtn.addEventListener('click', () => {
+      DOM.urlInput.value = '';
+      handleUrlChange();
+      DOM.urlInput.focus();
+    });
+
+    DOM.notesInput.addEventListener('input', () => {
+      DOM.charCount.textContent = `${DOM.notesInput.value.length} chars`;
+    });
+
+    // Generate Quiz Button
+    DOM.generateBtn.addEventListener('click', generateStudyMaterial);
+
+    // Try Sample Video Demo Button
+    DOM.sampleBtn.addEventListener('click', () => {
+      DOM.urlInput.value = 'https://www.youtube.com/watch?v=8mAITcNt710';
+      DOM.notesInput.value = 'Harvard CS50 Lecture: Introduction to Computer Science, Binary numbers (bits and bytes), ASCII & Unicode text representation, Algorithms, Pseudocode, and computational thinking.';
+      DOM.charCount.textContent = `${DOM.notesInput.value.length} chars`;
+      DOM.numQuestions.value = '5';
+      DOM.difficulty.value = 'Medium';
+      DOM.language.value = 'English';
+      handleUrlChange();
+      showToast('Sample CS50 lecture loaded! Generating quiz...', 'info');
+      generateStudyMaterial();
+    });
+
+    // Toggle Notes Accordion
+    DOM.toggleNotesBtn.addEventListener('click', () => {
+      const isHidden = DOM.studyNotesContent.classList.toggle('hidden');
+      DOM.toggleNotesBtn.textContent = isHidden ? 'Show Notes' : 'Hide Notes';
+    });
+
+    // Tab Buttons
+    DOM.tabQuizBtn.addEventListener('click', () => switchTab('quiz'));
+    DOM.tabSheetBtn.addEventListener('click', () => switchTab('sheet'));
+    DOM.bannerSheetBtn.addEventListener('click', () => switchTab('sheet'));
+
+    // Quiz Retry Buttons
+    DOM.retryQuizBtn.addEventListener('click', () => {
+      resetInteractiveQuiz();
+      showToast('Quiz reset! Good luck.', 'info');
+    });
+    DOM.bannerRetryBtn.addEventListener('click', () => {
+      resetInteractiveQuiz();
+      DOM.interactiveQuizView.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // Study Sheet Controls
+    DOM.toggleAnswersCheckbox.addEventListener('change', toggleAnswerKeyVisibility);
+
+    DOM.copySheetBtn.addEventListener('click', () => {
+      const text = buildPlainTextStudySheet();
+      DOM.clipboardHelper.value = text;
+      DOM.clipboardHelper.select();
+      try {
+        document.execCommand('copy');
+        showToast('MCQ Study Sheet copied to clipboard!', 'success');
+      } catch (err) {
+        showToast('Unable to copy text. Try downloading as .TXT instead.', 'error');
+      }
+    });
+
+    DOM.downloadTxtBtn.addEventListener('click', () => {
+      const text = buildPlainTextStudySheet();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const slug = (state.studyData?.topicTitle || 'study-sheet')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      a.href = url;
+      a.download = `${slug || 'mcq-study-sheet'}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Study Sheet downloaded as .TXT!', 'success');
+    });
+
+    DOM.printSheetBtn.addEventListener('click', () => {
+      window.print();
+    });
+  </script>
+</body>
+</html>
